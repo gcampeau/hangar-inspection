@@ -86,6 +86,7 @@
   select.status.pass { background: var(--pass); color: #fff; border-color: var(--pass); }
   select.status.attn { background: var(--attn); color: #fff; border-color: var(--attn); }
   select.status.fail { background: var(--fail); color: #fff; border-color: var(--fail); }
+  select.status.na { background: #6b7280; color: #fff; border-color: #6b7280; }
 
   .expl { margin-top: 10px; }
   .expl textarea { width: 100%; }
@@ -324,6 +325,7 @@
           '<option value="pass">&#10003; Pass</option>' +
           '<option value="attn">&#9888; Needs Attention</option>' +
           '<option value="fail">&#10007; Fail</option>' +
+          '<option value="na">N/A</option>' +
         '</select>' +
       '</div>' +
       '<div class="expl"><textarea rows="1" placeholder="Explanation / notes..."></textarea></div>' +
@@ -336,7 +338,7 @@
 })();
 
 function mark(sel) {
-  sel.classList.remove('pass', 'attn', 'fail');
+  sel.classList.remove('pass', 'attn', 'fail', 'na');
   if (sel.value) sel.classList.add(sel.value);
 }
 
