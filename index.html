@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>H-Series Hangar Door Inspection</title>
+<style>
+  :root {
+    --brand: #1f4e79;
+    --brand-light: #eaf1f8;
+    --pass: #1b8a4b;
+    --attn: #e08e0b;
+    --fail: #c0392b;
+    --border: #d0d7de;
+    --bg: #f4f6f8;
+    --text: #1a1a1a;
+  }
+  * { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--brand); color: #fff;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    flex-wrap: wrap;
+  }
+  .toolbar h1 { font-size: 16px; margin: 0; font-weight: 600; flex: 1 1 auto; }
+  .toolbar button {
+    background: #fff; color: var(--brand); border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .toolbar button.secondary { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
+
+  .page { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+
+  .company { text-align: center; margin-bottom: 8px; }
+  .company .title { font-size: 22px; font-weight: 700; color: var(--brand); }
+  .company .sub { font-size: 13px; color: #555; }
+
+  .part-banner {
+    background: var(--brand); color: #fff; font-size: 15px; font-weight: 700;
+    letter-spacing: .3px; padding: 10px 18px; border-radius: 10px;
+    margin: 8px 0 14px; break-inside: avoid;
+  }
+
+  section {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .sec-head {
+    background: var(--brand-light); padding: 12px 18px;
+    font-size: 16px; font-weight: 700; color: var(--brand);
+    border-bottom: 1px solid var(--border);
+  }
+  .sec-body { padding: 16px 18px; }
+  .note-line { margin-bottom: 12px; font-style: italic; color: #777; font-size: 13px; }
+
+  .fieldrow { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+  .fieldrow:last-child { margin-bottom: 0; }
+  .field { flex: 1 1 200px; display: flex; flex-direction: column; }
+  .field label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
+  .field input, .field textarea, .field select {
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 14px; font-family: inherit; background: #fff; width: 100%;
+  }
+  textarea { resize: vertical; min-height: 44px; }
+
+  .item { border-top: 1px dashed var(--border); padding: 14px 0; }
+  .item:first-child { border-top: none; }
+  .item-head { display: flex; align-items: flex-start; gap: 12px; }
+  .item-num { font-weight: 700; color: var(--brand); min-width: 40px; }
+  .item-label { flex: 1; font-size: 14px; }
+  .item-label .hint { display: block; font-size: 12px; color: #777; margin-top: 3px; white-space: pre-line; }
+
+  select.status {
+    flex-shrink: 0; border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    background: #fff; color: #777; min-width: 160px;
+  }
+  select.status.pass { background: var(--pass); color: #fff; border-color: var(--pass); }
+  select.status.attn { background: var(--attn); color: #fff; border-color: var(--attn); }
+  select.status.fail { background: var(--fail); color: #fff; border-color: var(--fail); }
+
+  .expl { margin-top: 10px; }
+  .expl textarea { width: 100%; }
+
+  .photos { margin-top: 10px; }
+  .photo-btn {
+    display: inline-block; font-size: 12px; font-weight: 600; color: var(--brand);
+    background: var(--brand-light); border: 1px dashed var(--brand); border-radius: 8px;
+    padding: 6px 12px; cursor: pointer;
+  }
+  .photo-btn input { display: none; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .thumb { position: relative; width: 120px; height: 90px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .rm {
+    position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,.6); color: #fff;
+    border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 13px; line-height: 1;
+  }
+
+  .footer-sign { display: flex; gap: 20px; flex-wrap: wrap; }
+
+  /* ---------- Mobile / touch ---------- */
+  @media (max-width: 640px) {
+    .toolbar { padding: 10px 14px; gap: 8px; }
+    .toolbar h1 { font-size: 14px; flex-basis: 100%; }
+    .toolbar button { flex: 1; padding: 11px 12px; font-size: 15px; }
+    .page { margin: 14px auto; padding: 0 10px; }
+    .company .title { font-size: 18px; }
+    .company .sub { font-size: 11px; }
+    .sec-head { font-size: 15px; padding: 12px 14px; }
+    .sec-body { padding: 14px; }
+    .fieldrow { flex-direction: column; gap: 12px; }
+    .field { flex-basis: auto; }
+    .item-head { flex-direction: column; gap: 8px; }
+    .item-num { min-width: auto; }
+    select.status { width: 100%; min-width: 0; padding: 12px 10px; font-size: 15px; }
+    .field input, .field select, .expl textarea, textarea { font-size: 16px; padding: 11px 12px; }
+    .photo-btn { padding: 12px 14px; font-size: 15px; display: block; text-align: center; }
+    .thumb { width: 100px; height: 76px; }
+    .thumb .rm { width: 28px; height: 28px; font-size: 16px; }
+    .footer-sign { flex-direction: column; gap: 12px; }
+    .part-banner { font-size: 14px; padding: 11px 14px; }
+  }
+
+  @media print {
+    .toolbar, .photo-btn, .thumb .rm { display: none !important; }
+    body { background: #fff; }
+    section, .part-banner { break-inside: avoid; }
+    section { border: 1px solid #999; }
+    .page { margin: 0; max-width: 100%; }
+    select.status { -webkit-appearance: none; appearance: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <h1>H-Series Hangar Door — Inspection</h1>
+  <button onclick="exportPDF()">Export / Save PDF</button>
+</div>
+
+<div class="page" id="report">
+
+  <div class="company">
+    <div class="title">Hangar Door Installation &amp; Operation Checklist</div>
+    <div class="sub">H-Series, Bottom Rolling, Top Guided, Electrically Operated Hangar Door — General</div>
+    <div class="sub">Door Engineering and Manufacturing LLC · 101 Power Drive, Mankato, MN 56001 · 800-959-1352</div>
+  </div>
+
+  <!-- JOB INFO -->
+  <section>
+    <div class="sec-head">Job Information</div>
+    <div class="sec-body">
+      <div class="fieldrow">
+        <div class="field"><label>Job Name</label><input type="text"></div>
+        <div class="field"><label>Location</label><input type="text"></div>
+      </div>
+      <div class="fieldrow">
+        <div class="field"><label>Door Engineering Job #</label><input type="text"></div>
+        <div class="field"><label>Door Type</label>
+          <select>
+            <option value="">— Select —</option>
+            <option>Bi-Parting</option>
+            <option>Unidirectional</option>
+            <option>Smart Rail</option>
+          </select>
+        </div>
+      </div>
+      <div class="fieldrow">
+        <div class="field"><label>Inspection Date</label><input type="date"></div>
+        <div class="field"><label>Inspected By</label><input type="text"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PART A ===================== -->
+  <div class="part-banner">Part A. Material Installation Inspection</div>
+
+  <section>
+    <div class="sec-head">1. Bottom Rail Inspection</div>
+    <div class="sec-body">
+      <div class="item" data-num="1.1" data-label="Elevation — top of rail and finish floor flush" data-hint="Give size (dimension across the rail head)&#10;Centerline to centerline spacing"></div>
+      <div class="item" data-num="1.2" data-label="Grout out around the rail head clear (free of debris)"></div>
+      <div class="item" data-num="1.3" data-label="Rail head surface (free of rust, paint, concrete, etc.)"></div>
+      <div class="item" data-num="1.4" data-label="Rail drainage"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">2. Top Track Guide Inspection</div>
+    <div class="sec-body">
+      <div class="item" data-num="2.1" data-label="Elevation — top of bottom rail"></div>
+      <div class="item" data-num="2.2" data-label="Alignment (centerlines) — bottom rail / top track"></div>
+      <div class="item" data-num="2.3" data-label="Style of top tracks"></div>
+      <div class="item" data-num="2.4" data-label="Weatherscreen and/or Drop Panels"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">3. Hangar Door Section Inspection</div>
+    <div class="sec-body">
+      <div class="item" data-num="3.1" data-label="Number of door sections" data-hint="Bi-Parting · Unidirectional · Smart Rail&#10;Door framing thickness · Interior/Exterior sheeting · Insulation · Pass Doors · Windows"></div>
+      <div class="item" data-num="3.2" data-label="Operator locations" data-hint="Horsepower · Wheel size · Chain size · Reducer size · Incoming Electrical Power"></div>
+      <div class="item" data-num="3.3" data-label="Door section vertical weatherseals"></div>
+      <div class="item" data-num="3.4" data-label="Door section header weatherseals"></div>
+      <div class="item" data-num="3.5" data-label="Door section sill weatherseals"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">4. Door Section Interconnection</div>
+    <div class="sec-body">
+      <div class="item" data-num="4.1" data-label="Bumper pick-up"></div>
+      <div class="item" data-num="4.2" data-label="Cable Reeving"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PART B ===================== -->
+  <div class="part-banner">Part B. Electrical Installation Inspection</div>
+
+  <section>
+    <div class="sec-head">5. Hangar Door Electrical Inspection</div>
+    <div class="sec-body">
+      <div class="item" data-num="5.1" data-label="Electrical feed rail"></div>
+      <div class="item" data-num="5.2" data-label="Draped SO electrical cord"></div>
+      <div class="item" data-num="5.3" data-label="Open and close limit switches"></div>
+      <div class="item" data-num="5.4" data-label="Open and close limit switch cams (proper locations)"></div>
+      <div class="item" data-num="5.5" data-label="Personnel door interlocks (door sections)"></div>
+      <div class="item" data-num="5.6" data-label="Door to door limit switches (door sections)"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PART C ===================== -->
+  <div class="part-banner">Part C. Hangar Door Electric Operation Inspection</div>
+
+  <section>
+    <div class="sec-head">6. Hangar Door Electric Operation Inspection</div>
+    <div class="sec-body">
+      <div class="note-line">Note: Hangar door operation is viewed from the exterior of the hangar.</div>
+      <div class="item" data-num="6.1" data-label="Pushbuttons — Door Section ____" data-hint="Interior — Open, Close · Exterior — Open, Close"></div>
+      <div class="item" data-num="6.2" data-label="Pushbuttons — Door Section ____" data-hint="Interior — Open, Close Past Center Override"></div>
+      <div class="item" data-num="6.3" data-label="Pushbuttons — Door Section ____" data-hint="Interior — Open, Close Past Center Override"></div>
+      <div class="item" data-num="6.4" data-label="Pushbuttons — Door Section ____" data-hint="Interior — Open, Close Past Center Override · Exterior — Keyed Open, Close Past Center Override"></div>
+      <div class="item" data-num="6.5" data-label="Hangar Door Left Half Open" data-hint="Door sections 4,3,2 stacking behind 1 — Smart Rail or Uni-Directional (# of sections varies)"></div>
+      <div class="item" data-num="6.6" data-label="Hangar Door Right Half Open" data-hint="Door sections 5,6,7 stacking behind 8 — Smart Rail or Uni-Directional (# of sections varies)"></div>
+      <div class="item" data-num="6.7" data-label="Hangar Door Center Open (bi-parting)" data-hint="4,3,2 stacking behind 1 · 5,6,7 stacking behind 8 (# of sections varies)"></div>
+      <div class="item" data-num="6.8" data-label="Hangar Door Stack All Right (left half open)" data-hint="All sections stacked far right using past center override — Smart Rail"></div>
+      <div class="item" data-num="6.9" data-label="Hangar Door Stack All Left (right half open)" data-hint="All sections stacked far left using past center override — Smart Rail"></div>
+      <div class="item" data-num="6.10" data-label="Hangar Door Traction Door #____ (coefficiency of friction)"></div>
+      <div class="item" data-num="6.11" data-label="Hangar Door Traction Door #____ (coefficiency of friction)"></div>
+      <div class="item" data-num="6.12" data-label="Hangar Door Traction Door #____ (coefficiency of friction)"></div>
+      <div class="item" data-num="6.13" data-label="Hangar Door Traction Door #____ (coefficiency of friction)"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PART D ===================== -->
+  <div class="part-banner">Part D. Hangar Door Manual Operation Inspection</div>
+
+  <section>
+    <div class="sec-head">7. Hangar Door Manual Operation Inspection</div>
+    <div class="sec-body">
+      <div class="item" data-num="7.1" data-label="Hangar operator disconnect (quick disconnect handle engage/disengage)"></div>
+      <div class="item" data-num="7.2" data-label="Hangar operator chain tension"></div>
+      <div class="item" data-num="7.3" data-label="Pull handle location"></div>
+      <div class="item" data-num="7.4" data-label="Door Section #____ manual operation"></div>
+      <div class="item" data-num="7.5" data-label="Door Section #____ manual operation"></div>
+      <div class="item" data-num="7.6" data-label="Door Section #____ manual operation"></div>
+      <div class="item" data-num="7.7" data-label="Door Section #____ manual operation"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PART E ===================== -->
+  <div class="part-banner">Part E. Additional Notes</div>
+
+  <section>
+    <div class="sec-head">Additional Notes</div>
+    <div class="sec-body">
+      <div class="field"><textarea rows="6" placeholder="Type additional notes here..."></textarea></div>
+      <div class="photos">
+        <label class="photo-btn">📷 Add Photos
+          <input type="file" accept="image/*" multiple onchange="addPhotos(this)">
+        </label>
+        <div class="thumbs"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">Inspection Given</div>
+    <div class="sec-body footer-sign">
+      <div class="field"><label>Date</label><input type="date"></div>
+      <div class="field"><label>By</label><input type="text"></div>
+      <div class="field"><label>Signature</label><input type="text" placeholder="Type name to sign"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* Build the interactive controls inside each pre-rendered .item.
+   The item text/labels are already in the static HTML (via data-* attrs),
+   so even if scripts are blocked the full form still displays. */
+(function () {
+  document.querySelectorAll('.item').forEach(function (item) {
+    var num = item.getAttribute('data-num') || '';
+    var label = item.getAttribute('data-label') || '';
+    var hint = item.getAttribute('data-hint') || '';
+    item.innerHTML =
+      '<div class="item-head">' +
+        '<span class="item-num">' + num + '</span>' +
+        '<div class="item-label">' + label +
+          (hint ? '<span class="hint">' + hint + '</span>' : '') +
+        '</div>' +
+        '<select class="status" onchange="mark(this)">' +
+          '<option value="">— Status —</option>' +
+          '<option value="pass">&#10003; Pass</option>' +
+          '<option value="attn">&#9888; Needs Attention</option>' +
+          '<option value="fail">&#10007; Fail</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="expl"><textarea rows="1" placeholder="Explanation / notes..."></textarea></div>' +
+      '<div class="photos">' +
+        '<label class="photo-btn">📷 Add Photos' +
+          '<input type="file" accept="image/*" multiple onchange="addPhotos(this)"></label>' +
+        '<div class="thumbs"></div>' +
+      '</div>';
+  });
+})();
+
+function mark(sel) {
+  sel.classList.remove('pass', 'attn', 'fail');
+  if (sel.value) sel.classList.add(sel.value);
+}
+
+function addPhotos(inputEl) {
+  var thumbs = inputEl.closest('.photos').querySelector('.thumbs');
+  Array.prototype.forEach.call(inputEl.files, function (file) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var div = document.createElement('div');
+      div.className = 'thumb';
+      div.innerHTML = '<img src="' + e.target.result + '"><button class="rm" onclick="this.parentElement.remove()">&times;</button>';
+      thumbs.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+  inputEl.value = '';
+}
+
+/* Native print → works offline and on iPhone (Share sheet → Save to Files / Print → PDF). */
+function exportPDF() {
+  window.print();
+}
+</script>
+</body>
+</html>
